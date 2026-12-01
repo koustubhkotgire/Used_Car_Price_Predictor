@@ -1,95 +1,118 @@
-# Used Car Price Predictor
+# 🚗 AI Car Price Predictor (CarBot)
 
-A Flask web app that estimates the resale price (in ₹) of a used car from its company, model, year of purchase, fuel type, and kilometres driven. A Linear Regression pipeline trained on scraped Quikr listings powers the predictions.
+A conversational AI app that estimates the **resale value of a used car in the Indian market**. Chat with **CarBot** (powered by Groq's Llama 3.3 70B via LangChain) or use the **Quick Predict** form. Predictions come from a Linear Regression model trained on Quikr car listings.
 
-![Demo](demo.png)
+---
 
-![Prediction](predict.png)
+## ✨ Features
 
-## Features
+- 💬 **Chat interface**: CarBot asks for car details one at a time and validates each answer.
+- ⚡ **Quick Predict form**: get an instant price without chatting.
+- 📉 **Price range**: shows the estimate with a ±10% range.
+- 🔁 **Auto-retrain**: if the saved `.pkl` doesn't match your scikit-learn version, the model retrains itself from the CSV.
+- 🇮🇳 **Indian price format**: values shown in ₹ / Lakh.
 
-- Cascading form: choose company, model, year, fuel type, and kilometres driven
-- Real-time price prediction from a pre-trained scikit-learn pipeline
-- End-to-end workflow: raw data, cleaning, EDA, model training, deployment
-- Ready for deployment with `gunicorn` (`Procfile` included)
+## 🧠 How It Works
 
-## Tech Stack
+1. `chatbot.py` sends the conversation to Groq's LLM with a strict system prompt. It collects 5 details: **car name, company, year, kms driven, fuel type**.
+2. When all 5 are valid, the LLM outputs a signal line: `PREDICT|name|company|year|kms|fuel`.
+3. The app intercepts this line, calls `predict_price()` in `model.py`, and shows a formatted result.
+4. `model.py` loads a scikit-learn pipeline (**OneHotEncoder + LinearRegression**) trained on the cleaned Quikr dataset.
 
-| Area | Tools |
+## 🛠️ Tech Stack
+
+| Layer | Tools |
 |---|---|
-| Language | Python |
-| ML | scikit-learn (Linear Regression, OneHotEncoder, ColumnTransformer, Pipeline) |
-| Data | Pandas, NumPy |
-| Web | Flask, Flask-CORS, HTML/CSS (Bootstrap) |
-| Deployment | Gunicorn, Heroku-style `Procfile` |
+| UI | Streamlit |
+| LLM | Groq (`llama-3.3-70b-versatile`) via LangChain |
+| ML | scikit-learn, pandas, numpy |
+| Data | Quikr used-car listings (cleaned, ~816 records) |
 
-## Dataset
-
-- Source: listings scraped from Quikr (`quikr_car.csv`, 891 rows)
-- After cleaning: `Cleaned_Car_data.csv` (816 rows)
-- Features: `name`, `company`, `year`, `kms_driven`, `fuel_type`
-- Target: `Price` (₹)
-
-Cleaning steps (see `Quikr_Analysis.ipynb`): removed non-numeric years, "Ask For Price" entries, and malformed kilometre values; standardised car names; dropped outliers.
-
-## Model
-
-- Preprocessing: `OneHotEncoder` on `name`, `company`, `fuel_type`; numeric columns passed through
-- Model: `LinearRegression` in a scikit-learn `Pipeline`
-- Saved as `LinearRegressionModel.pkl`
-
-> **Note on the reported score:** the notebook reports R² ≈ 0.92, obtained by searching over 1,000 random train/test splits and keeping the best one. This overstates real-world performance. A fairer estimate would use cross-validation (see "Future Improvements").
-
-## Project Structure
+## 📁 Project Structure
 
 ```
 .
-├── application.py            # Flask app (routes: / and /predict)
-├── templates/index.html      # Frontend form
-├── LinearRegressionModel.pkl # Trained pipeline
-├── Cleaned_Car_data.csv      # Cleaned dataset
-├── quikr_car.csv             # Raw scraped dataset
-├── Quikr_Analysis.ipynb      # Cleaning, EDA, training
+├── app.py                      # Streamlit UI (chat + quick predict form)
+├── chatbot.py                  # LangChain + Groq chatbot logic
+├── model.py                    # Loads/retrains model, predict_price(), format_price()
+├── retrain.py                  # Standalone script to retrain & save the model
+├── Quikr_Analysis.ipynb        # Data cleaning, EDA and model building notebook
+├── LinearRegressionModel.pkl   # Trained model pipeline
+├── data/
+│   ├── quikr_car.csv           # Raw scraped data
+│   └── Cleaned_Car_data.csv    # Cleaned data used for training
 ├── requirements.txt
-├── Procfile
-├── demo.png
-└── predict.png
+├── .env.example                # Template for your API key
+├── .gitignore
+└── README.md
 ```
 
-## Getting Started
+> ⚠️ `model.py` and `retrain.py` read `data/Cleaned_Car_data.csv`. Make sure both CSVs are inside the `data/` folder.
 
+## 🚀 Getting Started
+
+### 1. Clone the repo
 ```bash
 git clone https://github.com/<your-username>/<your-repo>.git
 cd <your-repo>
-python -m venv venv
-source venv/bin/activate        # Windows: venv\Scripts\activate
-pip install -r requirements.txt
-python application.py
 ```
 
-Open http://127.0.0.1:5000
+### 2. Create a virtual environment
+```bash
+python -m venv venv
+source venv/bin/activate        # Windows: venv\Scripts\activate
+```
 
-> The pickled model was created with scikit-learn 0.22.2. Loading it with a much newer version may fail. Either use the pinned versions in `requirements.txt` on an older Python (3.7/3.8), or re-run the notebook to regenerate `LinearRegressionModel.pkl`.
+### 3. Install dependencies
+```bash
+pip install -r requirements.txt
+```
 
-## Future Improvements
+### 4. Add your Groq API key
+Get a free key at [console.groq.com](https://console.groq.com), then:
+```bash
+cp .env.example .env
+# edit .env and set GROQ_API_KEY=your_key_here
+```
 
-- Replace the best-seed split with k-fold cross-validation and report MAE/RMSE alongside R²
-- Try Random Forest / Gradient Boosting and compare
-- Add input validation and error handling in `/predict`
-- Retrain on a larger, more recent dataset
-- Pin modern dependency versions and add a Dockerfile
+### 5. (Optional) Retrain the model
+```bash
+python retrain.py
+```
 
-## Credits
+### 6. Run the app
+```bash
+streamlit run app.py
+```
 
-This project is based on [rajtilakls2510/car_price_predictor](https://github.com/rajtilakls2510/car_price_predictor). Original data, notebook, and app structure are by the original author.
+## 💡 Example Conversation
 
-### My contributions
+```
+CarBot: What is the name of your car?
+You:    Maruti Suzuki Swift
+CarBot: Great! Which company/brand is it?
+...
+CarBot: Estimated Resale Value: ₹2,85,000  (Range: ₹2,56,500 – ₹3,13,500)
+```
 
-<!-- Edit this list to match what you actually did. Examples: -->
-- Re-ran and documented the analysis notebook
-- Rewrote the README and documented setup
-- (Add: anything you changed, fixed, or extended)
+## ⚠️ Limitations
 
-## License
+- Linear Regression on ~800 listings: estimates are **approximate**, not a professional valuation.
+- Only brands, fuel types and years present in the dataset are supported (years roughly 1995–2019).
+- The car model name must exist in the training data for best results.
+- Chat flow depends on the LLM following the system prompt.
 
-Add a license that is compatible with the original repository's license. Check the original repo before choosing one.
+## 🔮 Future Improvements
+
+- Try Random Forest / Gradient Boosting models
+- Add more recent data and more features (owner count, transmission, city)
+- Dropdown suggestions for car names
+- Deploy on Streamlit Community Cloud
+
+## 🔐 Security
+
+Never commit your `.env` file or API keys. It is excluded via `.gitignore`.
+
+## 📄 License
+
+MIT: feel free to use and modify.
