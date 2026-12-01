@@ -1,0 +1,20 @@
+# Virtual environments
+venv/
+.venv/
+env/
+_env
+
+# Secrets
+.env
+
+# Python
+__pycache__/
+*.pyc
+
+# Notebooks
+.ipynb_checkpoints/
+
+# OS / IDE
+.DS_Store
+.vscode/
+.idea/
